@@ -65,7 +65,12 @@ export default function Home() {
             <h2 className="text-foreground text-xl font-bold leading-tight tracking-tighter">GoalBreaker AI</h2>
           </div>
           <div className="flex items-center gap-6">
-            <a className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="#">History</a>
+            <a 
+              href="/history" 
+              className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+            >
+              History
+            </a>
             <a className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="#">Sign In</a>
           </div>
         </div>
