@@ -1,4 +1,4 @@
-import { Goal } from "@/lib/api";
+import { Goal, SubTask } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface GoalCardProps {
@@ -6,9 +6,24 @@ interface GoalCardProps {
   onClick?: () => void;
 }
 
+// Recursively count all tasks including children
+function countAllTasks(tasks: SubTask[]): number {
+  return tasks.reduce((count, task) => {
+    return count + 1 + (task.children ? countAllTasks(task.children) : 0);
+  }, 0);
+}
+
+// Recursively count completed tasks including children
+function countCompletedTasks(tasks: SubTask[]): number {
+  return tasks.reduce((count, task) => {
+    const childCount = task.children ? countCompletedTasks(task.children) : 0;
+    return count + (task.completed ? 1 : 0) + childCount;
+  }, 0);
+}
+
 export function GoalCard({ goal, onClick }: GoalCardProps) {
-  const totalTasks = goal.subtasks.length;
-  const completedTasks = goal.subtasks.filter(t => t.completed).length;
+  const totalTasks = countAllTasks(goal.subtasks);
+  const completedTasks = countCompletedTasks(goal.subtasks);
   const progress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
   
   const getStatusBadge = () => {

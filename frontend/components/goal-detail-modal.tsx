@@ -49,8 +49,7 @@ export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdat
     }
   };
 
-  const renderSubTask = (task: SubTask, index: number, parentIndex = "") => {
-    const itemId = parentIndex ? `${parentIndex}.${index + 1}` : `${index + 1}`;
+  const renderSubTask = (task: SubTask, displayNumber: string) => {
     const hasChildren = task.children && task.children.length > 0;
     const isUpdating = updatingTasks.has(task.id);
 
@@ -64,7 +63,7 @@ export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdat
             className="mt-1"
           />
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">
-            {itemId}
+            {displayNumber}
           </div>
           <div className="flex-1">
             <p className={cn(
@@ -81,7 +80,7 @@ export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdat
         {hasChildren && (
           <div className="pl-12 space-y-2">
             {task.children.map((child, childIndex) => 
-              renderSubTask(child, childIndex, itemId)
+              renderSubTask(child, `${displayNumber}.${childIndex + 1}`)
             )}
           </div>
         )}
@@ -89,9 +88,24 @@ export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdat
     );
   };
 
-  const topLevelTasks = goal.subtasks.filter(t => !t.parent_id);
-  const totalTasks = goal.subtasks.length;
-  const completedTasks = goal.subtasks.filter(t => t.completed).length;
+  // Recursively count all tasks including children
+  const countAllTasks = (tasks: SubTask[]): number => {
+    return tasks.reduce((count, task) => {
+      return count + 1 + (task.children ? countAllTasks(task.children) : 0);
+    }, 0);
+  };
+
+  // Recursively count completed tasks including children
+  const countCompletedTasks = (tasks: SubTask[]): number => {
+    return tasks.reduce((count, task) => {
+      const childCount = task.children ? countCompletedTasks(task.children) : 0;
+      return count + (task.completed ? 1 : 0) + childCount;
+    }, 0);
+  };
+
+  // Backend already returns only top-level tasks
+  const totalTasks = countAllTasks(goal.subtasks);
+  const completedTasks = countCompletedTasks(goal.subtasks);
   const progress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
   return (
@@ -122,7 +136,7 @@ export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdat
 
         {/* Tasks List */}
         <div className="space-y-3 py-4">
-          {topLevelTasks.map((task, index) => renderSubTask(task, index))}
+          {goal.subtasks.map((task, index) => renderSubTask(task, `${index + 1}`))}
         </div>
 
         {/* Footer Info */}
