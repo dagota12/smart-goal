@@ -20,6 +20,7 @@ class SubTask(Base):
     parent_id = Column(Integer, ForeignKey("subtasks.id"), nullable=True)
     description = Column(String)
     complexity_score = Column(Integer)
+    completed = Column(Integer, default=0)  # 0 = not completed, 1 = completed
 
     goal = relationship("Goal", back_populates="subtasks")
     parent = relationship("SubTask", remote_side=[id], back_populates="children")

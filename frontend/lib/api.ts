@@ -5,6 +5,7 @@ export interface SubTask {
   description: string;
   complexity_score: number;
   parent_id?: number;
+  completed: boolean;
   children: SubTask[];
 }
 
@@ -36,6 +37,18 @@ export async function getGoals(): Promise<Goal[]> {
 
   if (!response.ok) {
     throw new Error("Failed to fetch goals");
+  }
+
+  return response.json();
+}
+
+export async function toggleSubtaskCompletion(subtaskId: number): Promise<{ id: number; completed: boolean }> {
+  const response = await fetch(`${API_URL}/subtasks/${subtaskId}/complete`, {
+    method: "PATCH",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to toggle subtask completion");
   }
 
   return response.json();

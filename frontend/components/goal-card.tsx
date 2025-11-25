@@ -7,8 +7,8 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, onClick }: GoalCardProps) {
-  const totalTasks = goal.subtasks.filter(t => !t.parent_id).length;
-  const completedTasks = 0; // TODO: Add completion tracking
+  const totalTasks = goal.subtasks.length;
+  const completedTasks = goal.subtasks.filter(t => t.completed).length;
   const progress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
   
   const getStatusBadge = () => {
@@ -31,6 +31,7 @@ export function GoalCard({ goal, onClick }: GoalCardProps) {
 
   const status = getStatusBadge();
   const progressColor = completedTasks === totalTasks ? "bg-green-500" : "bg-orange-500";
+  const topLevelTasks = goal.subtasks.filter(t => !t.parent_id).length;
 
   return (
     <div
@@ -51,7 +52,7 @@ export function GoalCard({ goal, onClick }: GoalCardProps) {
         <div className="flex justify-between mb-1">
           <span className="text-sm font-medium text-muted-foreground">Progress</span>
           <span className="text-sm font-medium text-muted-foreground">
-            {completedTasks}/{totalTasks} steps
+            {completedTasks}/{totalTasks} tasks
           </span>
         </div>
         <div className="w-full bg-muted rounded-full h-2">

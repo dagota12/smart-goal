@@ -70,3 +70,16 @@ def read_goal(goal_id: int, db: Session = Depends(database.get_db)):
 def list_goals(db: Session = Depends(database.get_db)):
     goals = db.query(models.Goal).order_by(models.Goal.created_at.desc()).all()
     return goals
+
+@app.patch("/subtasks/{subtask_id}/complete")
+def toggle_subtask_completion(subtask_id: int, db: Session = Depends(database.get_db)):
+    db_subtask = db.query(models.SubTask).filter(models.SubTask.id == subtask_id).first()
+    if db_subtask is None:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+    
+    # Toggle completion status
+    db_subtask.completed = 1 if db_subtask.completed == 0 else 0
+    db.commit()
+    db.refresh(db_subtask)
+    
+    return {"id": db_subtask.id, "completed": bool(db_subtask.completed)}

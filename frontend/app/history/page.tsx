@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoalCard } from "@/components/goal-card";
+import { GoalDetailModal } from "@/components/goal-detail-modal";
 import { getGoals, Goal } from "@/lib/api";
 
 type FilterType = "all" | "in-progress" | "completed";
@@ -17,6 +18,8 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
+  const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     loadGoals();
@@ -140,7 +143,10 @@ export default function HistoryPage() {
               <GoalCard 
                 key={goal.id} 
                 goal={goal}
-                onClick={() => router.push(`/goal/${goal.id}`)}
+                onClick={() => {
+                  setSelectedGoal(goal);
+                  setModalOpen(true);
+                }}
               />
             ))}
           </div>
@@ -167,6 +173,14 @@ export default function HistoryPage() {
           </div>
         )}
       </main>
+
+      {/* Goal Detail Modal */}
+      <GoalDetailModal
+        goal={selectedGoal}
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        onUpdate={loadGoals}
+      />
     </div>
   );
 }
