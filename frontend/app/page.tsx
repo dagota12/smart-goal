@@ -1,51 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
+import { AutoResizeTextarea } from "@/components/auto-resize-textarea";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { createGoal, getGoals, Goal, SubTask } from "@/lib/api";
-
-// Recursive component to render sub-tasks with nested children
-function SubTaskAccordion({ tasks, parentIndex = "" }: { tasks: SubTask[]; parentIndex?: string }) {
-  if (!tasks || tasks.length === 0) return null;
-
-  return (
-    <Accordion type="multiple" className="w-full">
-      {tasks.map((task, index) => {
-        const itemId = parentIndex ? `${parentIndex}.${index + 1}` : `${index + 1}`;
-        const hasChildren = task.children && task.children.length > 0;
-
-        return (
-          <AccordionItem key={task.id || index} value={`item-${task.id || index}`}>
-            <AccordionTrigger className="hover:no-underline">
-              <div className="flex justify-between w-full pr-4">
-                <span className="font-medium">
-                  {itemId}. {task.description}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  Complexity: {task.complexity_score}/10
-                </span>
-              </div>
-            </AccordionTrigger>
-            {hasChildren && (
-              <AccordionContent className="pl-4">
-                <SubTaskAccordion tasks={task.children} parentIndex={itemId} />
-              </AccordionContent>
-            )}
-          </AccordionItem>
-        );
-      })}
-    </Accordion>
-  );
-}
+import { SubTaskAccordion } from "@/components/subtask-accordion";
+import { createGoal, getGoals, Goal } from "@/lib/api";
 
 export default function Home() {
   const [goal, setGoal] = useState("");
@@ -82,7 +42,6 @@ export default function Home() {
     try {
       const data = await createGoal(goal);
       setResult(data);
-      // Refresh goal history
       await loadGoalHistory();
       setGoal("");
     } catch (err) {
@@ -93,72 +52,139 @@ export default function Home() {
   };
 
   return (
-    <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-3xl font-bold text-center mb-8">The Smart Goal Breaker</h1>
-      
-      <form onSubmit={handleSubmit} className="flex gap-2 mb-8">
-        <Input
-          placeholder="Enter a vague goal (e.g., 'Launch a startup')"
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          disabled={loading}
-        />
-        <Button type="submit" disabled={loading}>
-          {loading ? "Breaking..." : "Break it down"}
-        </Button>
-      </form>
-
-      {error && <p className="text-red-500 text-center mb-4">{error}</p>}
-
-      {loading && (
-        <div className="space-y-4 mb-8">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-5/6" />
+    <div className="relative flex min-h-screen w-full flex-col">
+      {/* TopNavBar */}
+      <header className="w-full border-b border-border bg-background sticky top-0 z-10">
+        <div className="container mx-auto flex items-center justify-between whitespace-nowrap px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center gap-3">
+            <div className="text-primary size-7">
+              <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                <path clipRule="evenodd" d="M12.0799 24L4 19.2479L9.95537 8.75216L18.04 13.4961L18.0446 4H29.9554L29.96 13.4961L38.0446 8.75216L44 19.2479L35.92 24L44 28.7521L38.0446 39.2479L29.96 34.5039L29.9554 44H18.0446L18.04 34.5039L9.95537 39.2479L4 28.7521L12.0799 24Z" fill="currentColor" fillRule="evenodd"></path>
+              </svg>
+            </div>
+            <h2 className="text-foreground text-xl font-bold leading-tight tracking-tighter">GoalBreaker AI</h2>
+          </div>
+          <div className="flex items-center gap-6">
+            <a className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="#">History</a>
+            <a className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors" href="#">Sign In</a>
+          </div>
         </div>
-      )}
+      </header>
 
-      {result && (
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Latest Breakdown: {result.title}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SubTaskAccordion tasks={result.subtasks.filter(t => !t.parent_id)} />
-          </CardContent>
-        </Card>
-      )}
+      {/* Main Content */}
+      <main className="flex-grow">
+        <div className="container mx-auto flex max-w-3xl flex-col items-center px-4 py-12 sm:py-16 lg:py-24">
+          {/* Headline & Body Text */}
+          <div className="text-center">
+            <h1 className="text-foreground text-4xl font-extrabold leading-tight tracking-tighter sm:text-5xl md:text-6xl">
+              Clarify Your Ambitions
+            </h1>
+            <p className="mt-4 text-lg text-muted-foreground">
+              Turn your vague goals into a concrete action plan.
+            </p>
+          </div>
 
-      {/* Goal History */}
-      <div className="mt-12">
-        <h2 className="text-2xl font-semibold mb-4">Previous Goals</h2>
-        {loadingHistory ? (
-          <div className="space-y-4">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
+          {/* Input Area */}
+          <div className="mt-10 w-full max-w-2xl space-y-4">
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <label className="w-full">
+                <span className="sr-only">Enter your goal</span>
+                <AutoResizeTextarea
+                  placeholder="e.g., 'Get fit' or 'Learn to code'"
+                  value={goal}
+                  onChange={(e) => setGoal(e.target.value)}
+                  disabled={loading}
+                  className="pr-14"
+                  onKeyDown={(e) => {
+                    // Submit on Enter (without Shift)
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSubmit(e as any);
+                    }
+                  }}
+                />
+              </label>
+              <Button
+                type="submit"
+                disabled={loading || !goal.trim()}
+                size="icon"
+                className="absolute bottom-2 right-2 h-10 w-10 rounded-lg bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-5 h-5"
+                >
+                  <path d="M22 2L11 13" />
+                  <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+                </svg>
+              </Button>
+            </form>
+            {error && <p className="text-destructive text-sm text-center">{error}</p>}
           </div>
-        ) : goals.length === 0 ? (
-          <p className="text-muted-foreground text-center py-8">
-            No previous goals yet. Create your first one above!
-          </p>
-        ) : (
-          <div className="space-y-4">
-            {goals.map((g) => (
-              <Card key={g.id}>
-                <CardHeader>
-                  <CardTitle className="text-lg">{g.title}</CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(g.created_at).toLocaleDateString()}
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <SubTaskAccordion tasks={g.subtasks.filter(t => !t.parent_id)} />
-                </CardContent>
-              </Card>
-            ))}
+
+          {/* Results Area */}
+          {(loading || result) && (
+            <div className="mt-16 w-full">
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-bold text-foreground tracking-tight">
+                  Your Action Plan
+                </h2>
+                <p className="text-muted-foreground mt-1">
+                  Here are the 5 actionable steps generated by our AI.
+                </p>
+              </div>
+
+              {loading ? (
+                <div className="space-y-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Skeleton key={i} className="h-20 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : result ? (
+                <SubTaskAccordion tasks={result.subtasks.filter(t => !t.parent_id)} />
+              ) : null}
+            </div>
+          )}
+
+          {/* Previous Goals */}
+          {!loading && !result && goals.length > 0 && (
+            <div className="mt-16 w-full">
+              <h2 className="text-2xl font-bold text-foreground mb-6">Previous Goals</h2>
+              <div className="space-y-8">
+                {goals.map((g) => (
+                  <div key={g.id}>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-xl font-semibold text-foreground">{g.title}</h3>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(g.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <SubTaskAccordion tasks={g.subtasks.filter(t => !t.parent_id)} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="w-full border-t border-border">
+        <div className="container mx-auto max-w-3xl flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 text-center sm:text-left">
+          <p className="text-sm text-muted-foreground">© 2024 GoalBreaker AI. All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <a className="text-sm text-muted-foreground hover:text-primary transition-colors" href="#">About</a>
+            <a className="text-sm text-muted-foreground hover:text-primary transition-colors" href="#">Privacy Policy</a>
+            <a className="text-sm text-muted-foreground hover:text-primary transition-colors" href="#">Terms</a>
           </div>
-        )}
-      </div>
+        </div>
+      </footer>
     </div>
   );
 }
