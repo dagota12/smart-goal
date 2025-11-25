@@ -1,8 +1,11 @@
 const API_URL = "http://localhost:8000";
 
 export interface SubTask {
+  id: number;
   description: string;
   complexity_score: number;
+  parent_id?: number;
+  children: SubTask[];
 }
 
 export interface Goal {
@@ -23,6 +26,16 @@ export async function createGoal(title: string): Promise<Goal> {
 
   if (!response.ok) {
     throw new Error("Failed to create goal");
+  }
+
+  return response.json();
+}
+
+export async function getGoals(): Promise<Goal[]> {
+  const response = await fetch(`${API_URL}/goals`);
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch goals");
   }
 
   return response.json();

@@ -8,9 +8,10 @@ from typing import List
 class SubTask(BaseModel):
     description: str = Field(description="The actionable step description")
     complexity_score: int = Field(description="Complexity score from 1-10")
+    children: List['SubTask'] = Field(default=[], description="Optional nested sub-tasks for complex steps")
 
 class GoalBreakdown(BaseModel):
-    subtasks: List[SubTask] = Field(description="List of 5 actionable subtasks")
+    subtasks: List[SubTask] = Field(description="List of 5 actionable subtasks, some may have nested children")
 
 def break_down_goal(goal_text: str):
     api_key = os.getenv("GEMINI_API_KEY")
@@ -21,7 +22,17 @@ def break_down_goal(goal_text: str):
     parser = JsonOutputParser(pydantic_object=GoalBreakdown)
 
     prompt = PromptTemplate(
-        template="Break down the following goal into 5 actionable steps. Return a JSON object with a list of subtasks, each having a description and a complexity_score (1-10).\n{format_instructions}\nGoal: {goal}\n",
+        template="""Break down the following goal into 5 actionable steps. For complex steps (complexity > 6), also provide 2-3 nested sub-tasks.
+        
+Return a JSON object with a list of subtasks. Each subtask should have:
+- description: clear actionable step
+- complexity_score: 1-10 rating
+- children: array of nested sub-tasks (optional, for complex steps only)
+
+{format_instructions}
+
+Goal: {goal}
+""",
         input_variables=["goal"],
         partial_variables={"format_instructions": parser.get_format_instructions()},
     )

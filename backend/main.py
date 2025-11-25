@@ -17,6 +17,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def save_subtasks_recursive(db: Session, goal_id: int, subtasks_data: list, parent_id: int = None):
+    """Recursively save subtasks and their children"""
+    for task in subtasks_data:
+        db_subtask = models.SubTask(
+            goal_id=goal_id,
+            parent_id=parent_id,
+            description=task["description"],
+            complexity_score=task["complexity_score"]
+        )
+        db.add(db_subtask)
+        db.flush()  # Get the ID for potential children
+        
+        # Recursively save children if they exist
+        if "children" in task and task["children"]:
+            save_subtasks_recursive(db, goal_id, task["children"], db_subtask.id)
+
 @app.post("/goals", response_model=schemas.Goal)
 def create_goal(goal: schemas.GoalCreate, db: Session = Depends(database.get_db)):
     # 1. Create Goal
@@ -34,18 +51,13 @@ def create_goal(goal: schemas.GoalCreate, db: Session = Depends(database.get_db)
         print(f"AI Service failed: {e}")
         subtasks_data = []
 
-    # 3. Save Subtasks
-    for task in subtasks_data:
-        db_subtask = models.SubTask(
-            goal_id=db_goal.id,
-            description=task["description"],
-            complexity_score=task["complexity_score"]
-        )
-        db.add(db_subtask)
+    # 3. Save Subtasks recursively
+    save_subtasks_recursive(db, db_goal.id, subtasks_data)
     
     db.commit()
     db.refresh(db_goal)
     return db_goal
+
 
 @app.get("/goals/{goal_id}", response_model=schemas.Goal)
 def read_goal(goal_id: int, db: Session = Depends(database.get_db)):
@@ -53,3 +65,8 @@ def read_goal(goal_id: int, db: Session = Depends(database.get_db)):
     if db_goal is None:
         raise HTTPException(status_code=404, detail="Goal not found")
     return db_goal
+
+@app.get("/goals", response_model=List[schemas.Goal])
+def list_goals(db: Session = Depends(database.get_db)):
+    goals = db.query(models.Goal).order_by(models.Goal.created_at.desc()).all()
+    return goals

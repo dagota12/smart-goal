@@ -12,6 +12,8 @@ class SubTaskCreate(SubTaskBase):
 class SubTask(SubTaskBase):
     id: int
     goal_id: int
+    parent_id: Optional[int] = None
+    children: List['SubTask'] = []
 
     model_config = ConfigDict(from_attributes=True)
 
