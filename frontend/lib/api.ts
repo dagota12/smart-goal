@@ -42,6 +42,16 @@ export async function getGoals(): Promise<Goal[]> {
   return response.json();
 }
 
+export async function getGoal(goalId: number): Promise<Goal> {
+  const response = await fetch(`${API_URL}/goals/${goalId}`);
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch goal");
+  }
+
+  return response.json();
+}
+
 export async function toggleSubtaskCompletion(subtaskId: number): Promise<{ id: number; completed: boolean }> {
   const response = await fetch(`${API_URL}/subtasks/${subtaskId}/complete`, {
     method: "PATCH",

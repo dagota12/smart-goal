@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import {
   Dialog,
@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Goal, SubTask, toggleSubtaskCompletion } from "@/lib/api";
+import { Goal, SubTask, toggleSubtaskCompletion, getGoal } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface GoalDetailModalProps {
@@ -19,8 +19,14 @@ interface GoalDetailModalProps {
   onUpdate: () => void;
 }
 
-export function GoalDetailModal({ goal, open, onOpenChange, onUpdate }: GoalDetailModalProps) {
+export function GoalDetailModal({ goal: initialGoal, open, onOpenChange, onUpdate }: GoalDetailModalProps) {
+  const [goal, setGoal] = useState<Goal | null>(initialGoal);
   const [updatingTasks, setUpdatingTasks] = useState<Set<number>>(new Set());
+
+  // Update local goal state when prop changes
+  useEffect(() => {
+    setGoal(initialGoal);
+  }, [initialGoal]);
 
   if (!goal) return null;
 
@@ -28,7 +34,10 @@ export function GoalDetailModal({ goal, open, onOpenChange, onUpdate }: GoalDeta
     setUpdatingTasks(prev => new Set(prev).add(taskId));
     try {
       await toggleSubtaskCompletion(taskId);
-      onUpdate(); // Refresh the goal data
+      // Refetch the goal to get updated data
+      const updatedGoal = await getGoal(goal.id);
+      setGoal(updatedGoal);
+      onUpdate(); // Also update the parent list
     } catch (error) {
       console.error("Failed to toggle task:", error);
     } finally {
